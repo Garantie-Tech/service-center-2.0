@@ -292,6 +292,11 @@ export const getTabStatus = (
   switch (tab) {
     case "Claim Details":
       return "success"; // Always success if claim exists
+    case "Shipping":
+      return selectedClaim?.shipping_info ||
+        selectedClaim?.dropoff_eligibility?.outboundPresent
+        ? "success"
+        : "empty";
     case "Estimate":
       return selectedClaim?.documents?.["15"]?.status_reason_id ||
         selectedClaim?.documents?.["73"]?.status_reason_id ||

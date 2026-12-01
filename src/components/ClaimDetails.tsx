@@ -26,14 +26,14 @@ import {
 } from "@/helpers/globalHelper";
 import SettlementDetailsTab from "@/components/claim/SettlementDetailsTab";
 import RemarksComponent from "@/components/RemarksComponent";
-import CreateDropoffModal from "@/components/CreateDropoffModal";
-import { useState } from "react";
 import {
   initiateNoidaOfficeShipment,
   type ShipmentBuilderPayload,
 } from "@/services/claimService";
 import { useAuthStore } from "@/store/authStore";
 import ShipmentBuilderModal from "@/components/shipment/ShipmentBuilderModal";
+import ShippingTab from "@/components/claim/ShippingTab";
+import { useEffect, useState } from "react";
 
 interface ClaimDetailsProps {
   selectedClaim: Claim | null;
@@ -99,7 +99,6 @@ const ClaimDetails: React.FC<ClaimDetailsProps> = ({
       setIsLoading(false);
     }
   };
-  const [isDropoffOpen, setIsDropoffOpen] = useState(false);
 
   const getEstimateSubmitErrorMessage = (payload: unknown): string | null => {
     if (!payload || typeof payload !== "object") {
@@ -161,6 +160,26 @@ const ClaimDetails: React.FC<ClaimDetailsProps> = ({
     }
   };
 
+  const baseTabs: Tab[] = selectedClaim
+    ? getFilteredTabs(claimStatus, selectedClaim)
+    : [];
+  const hasShipping = Boolean(
+    selectedClaim?.shipping_info ||
+      selectedClaim?.customer_pickup_details ||
+      selectedClaim?.dropoff_eligibility?.outboundPresent,
+  );
+  const filteredTabs: Tab[] = hasShipping
+    ? [baseTabs[0], "Shipping", ...baseTabs.slice(1)]
+    : baseTabs;
+  const selectedClaimId = selectedClaim?.id;
+  const activeTabIsAvailable = filteredTabs.includes(activeTab);
+
+  useEffect(() => {
+    if (selectedClaimId && !activeTabIsAvailable) {
+      setActiveTab("Claim Details");
+    }
+  }, [activeTabIsAvailable, selectedClaimId, setActiveTab]);
+
   if (!selectedClaim) {
     return (
       <div className="flex flex-col items-center justify-center h-full py-10">
@@ -192,8 +211,6 @@ const ClaimDetails: React.FC<ClaimDetailsProps> = ({
     available_for_pickup: selectedClaim?.available_for_pickup,
   };
 
-  const canCreateDropoff = selectedClaim.dropoff_eligibility?.eligible === true;
-
   const handleEstimateSubmit = async (formData: FormData) => {
     try {
       setIsLoading(true);
@@ -217,8 +234,6 @@ const ClaimDetails: React.FC<ClaimDetailsProps> = ({
       setIsLoading(false);
     }
   };
-
-  const filteredTabs: Tab[] = getFilteredTabs(claimStatus, selectedClaim);
 
   const cancelledData = {
     cancelledBy: selectedClaim?.cancelled_by,
@@ -280,15 +295,6 @@ const ClaimDetails: React.FC<ClaimDetailsProps> = ({
           </div>
         </div>
         <div className="flex items-center gap-4">
-          {canCreateDropoff && (
-            <button
-              type="button"
-              onClick={() => setIsDropoffOpen(true)}
-              className="rounded bg-blue-600 px-4 py-2 text-sm font-semibold text-white"
-            >
-              Create Drop-off
-            </button>
-          )}
           <button
             className="tooltip tooltip-bottom"
             data-tip="Remarks"
@@ -351,6 +357,7 @@ const ClaimDetails: React.FC<ClaimDetailsProps> = ({
       {/* Tab Content */}
       <div className="px-8 mt-6 overflow-scroll h-[80vh]">
         {activeTab === "Claim Details" && <ClaimDetailsTab data={claimData} />}
+        {activeTab === "Shipping" && <ShippingTab data={claimData} />}
         {activeTab === "Estimate" && (
           <EstimateDetailsTab onSubmit={handleEstimateSubmit} />
         )}
@@ -383,9 +390,6 @@ const ClaimDetails: React.FC<ClaimDetailsProps> = ({
         onConfirm={handleNoidaShipmentConfirm}
       />
 
-      {isDropoffOpen && (
-        <CreateDropoffModal onClose={() => setIsDropoffOpen(false)} />
-      )}
     </div>
   );
 };
