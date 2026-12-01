@@ -1,6 +1,7 @@
 "use client";
 
 import SearchableServiceCentreDropdown from "@/components/ui/SearchableServiceCentreDropdown";
+import ResetServiceCentrePasswordModal from "@/components/ResetServiceCentrePasswordModal";
 import { useNotification } from "@/context/NotificationProvider";
 import useInitializeStates from "@/hooks/useInitializeStates";
 import {
@@ -40,6 +41,7 @@ const ServiceCentreManagement: React.FC = () => {
   const [form, setForm] = useState(emptyForm);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [formError, setFormError] = useState("");
@@ -268,16 +270,26 @@ const ServiceCentreManagement: React.FC = () => {
                 </p>
               </div>
               {!isEditing && (
-                <button
-                  type="button"
-                  className="btn min-h-10 bg-primaryBlue px-5 text-white hover:bg-blue-700"
-                  onClick={() => {
-                    setFormError("");
-                    setIsEditing(true);
-                  }}
-                >
-                  Edit details
-                </button>
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    className="btn min-h-10 border border-primaryBlue bg-white px-5 text-primaryBlue hover:bg-blue-50"
+                    onClick={() => setIsResetModalOpen(true)}
+                    disabled={isSaving}
+                  >
+                    Reset password
+                  </button>
+                  <button
+                    type="button"
+                    className="btn min-h-10 bg-primaryBlue px-5 text-white hover:bg-blue-700"
+                    onClick={() => {
+                      setFormError("");
+                      setIsEditing(true);
+                    }}
+                  >
+                    Edit details
+                  </button>
+                </div>
               )}
             </div>
 
@@ -376,6 +388,13 @@ const ServiceCentreManagement: React.FC = () => {
             )}
           </div>
         </div>
+      )}
+
+      {isResetModalOpen && selectedCentre && (
+        <ResetServiceCentrePasswordModal
+          serviceCentre={selectedCentre}
+          onClose={() => setIsResetModalOpen(false)}
+        />
       )}
     </section>
   );

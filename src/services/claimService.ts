@@ -98,6 +98,44 @@ export const updateServiceHeadServiceCentre = async (
   );
 };
 
+export interface ServiceCentrePasswordResetResponse {
+  success: boolean;
+  status_code?: number;
+  message?: string;
+  data?: unknown;
+}
+
+export const requestServiceCentrePasswordReset = async (
+  serviceCentreId: number,
+) => {
+  return await postRequest<ServiceCentrePasswordResetResponse>(
+    `head/service-centres/${serviceCentreId}/password-reset`,
+    {},
+  );
+};
+
+export const completeServiceCentrePasswordReset = async (
+  token: string,
+  newPassword: string,
+  confirmPassword: string,
+): Promise<ServiceCentrePasswordResetResponse> => {
+  const response = await fetch(
+    `${process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000/api"}/service/password-reset/complete`,
+    {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ token, newPassword, confirmPassword }),
+    },
+  );
+
+  const data = (await response.json()) as ServiceCentrePasswordResetResponse;
+
+  return response.ok ? data : { ...data, success: false };
+};
+
 export const submitEstimate = async (claimID: number, body: FormData) => {
   const endpoint = `estimate/submit/${claimID}`;
   return await postRequest<SubmitEstimate>(endpoint, body);
