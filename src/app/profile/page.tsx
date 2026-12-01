@@ -4,6 +4,10 @@ import Header from "@/components/Header";
 import { useNotification } from "@/context/NotificationProvider";
 import { formatDate } from "@/helpers/dateHelper";
 import { isServiceHeadUserType } from "@/helpers/globalHelper";
+import {
+  isValidServiceCentrePassword,
+  SERVICE_CENTRE_PASSWORD_HELP,
+} from "@/helpers/passwordHelper";
 import { ServiceCenterProfile } from "@/interfaces/GlobalInterface";
 import { resetPassword } from "@/services/authService";
 import { getServiceCenterProfileData } from "@/services/claimService";
@@ -87,6 +91,11 @@ export default function ProfilePage() {
       return;
     }
 
+    if (!isValidServiceCentrePassword(newPassword)) {
+      setFormError(SERVICE_CENTRE_PASSWORD_HELP);
+      return;
+    }
+
     if (newPassword !== confirmNewPassword) {
       setFormError("New password and confirm password do not match.");
       return;
@@ -101,9 +110,8 @@ export default function ProfilePage() {
     try {
       setIsLoading(true);
       const response = await resetPassword(credentials);
-      console.log(response);
       if (response?.success == false) {
-        notifyError(response?.message);
+        notifyError(response?.message ?? "Unable to reset password.");
       }
 
       if (response?.success) {
@@ -278,13 +286,14 @@ export default function ProfilePage() {
                   Current Password
                 </label>
                 <input
-                  type="text"
+                  type="password"
                   value={passwordFields.currentPassword}
                   onChange={(e) =>
                     handleInputChange("currentPassword", e.target.value)
                   }
                   className="input input-bordered text-sm w-full bg-inputBg"
                   placeholder="Enter Current Password"
+                  autoComplete="current-password"
                 />
               </div>
 
@@ -293,13 +302,15 @@ export default function ProfilePage() {
                   New Password
                 </label>
                 <input
-                  type="text"
+                  type="password"
                   value={passwordFields.newPassword}
                   onChange={(e) =>
                     handleInputChange("newPassword", e.target.value)
                   }
                   className="input input-bordered text-sm w-full bg-inputBg"
                   placeholder="Enter New Password"
+                  maxLength={64}
+                  autoComplete="new-password"
                 />
               </div>
 
@@ -308,19 +319,23 @@ export default function ProfilePage() {
                   Confirm New Password
                 </label>
                 <input
-                  type="text"
+                  type="password"
                   value={passwordFields.confirmNewPassword}
                   onChange={(e) =>
                     handleInputChange("confirmNewPassword", e.target.value)
                   }
                   className="input input-bordered text-sm w-full bg-inputBg"
-                  placeholder="Enter Confirm New Password"
+                  placeholder="Confirm New Password"
+                  maxLength={64}
+                  autoComplete="new-password"
                 />
               </div>
 
               {formError && (
                 <p className="text-sm text-red-500 mb-3">{formError}</p>
               )}
+
+              <p className="text-gray-500 text-xs mb-4">{SERVICE_CENTRE_PASSWORD_HELP}</p>
 
               <button
                 className="btn btn-primary bg-primaryBlue text-white rounded-[8px] w-full"
