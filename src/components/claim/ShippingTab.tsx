@@ -68,15 +68,6 @@ const ShippingTab: React.FC<ClaimDetailsProps> = ({ data }) => {
             Track the customer pickup and return delivery legs for this claim.
           </p>
         </div>
-        {canCreateDropoff && (
-          <button
-            type="button"
-            onClick={() => setShowDropoffModal(true)}
-            className="rounded-md bg-primaryBlue px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
-          >
-            Create Drop-off
-          </button>
-        )}
       </div>
 
       {hasOutbound && shipping && (
@@ -170,8 +161,22 @@ const ShippingTab: React.FC<ClaimDetailsProps> = ({ data }) => {
               </div>
             </div>
           ) : (
-            <div className="border border-dashed border-gray-300 px-4 py-5 text-sm text-gray-600">
-              This claim is eligible for a return shipment. Use Create Drop-off to schedule delivery to the customer.
+            <div className="flex flex-wrap items-center justify-between gap-4 border border-dashed border-gray-300 px-4 py-5">
+              <div>
+                <p className="text-sm font-semibold text-[#1f2937]">
+                  Return shipment not created
+                </p>
+                <p className="mt-1 text-sm text-gray-600">
+                  Create a drop-off shipment to deliver the device to the customer.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowDropoffModal(true)}
+                className="rounded-md bg-primaryBlue px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
+              >
+                Create Drop-off
+              </button>
             </div>
           )}
         </section>
