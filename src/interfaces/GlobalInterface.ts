@@ -36,6 +36,7 @@ export interface ExportResponse {
 
 export const CLAIM_TABS = [
   "Claim Details",
+  "Shipping",
   "Estimate",
   "Approval",
   "Final Documents",
