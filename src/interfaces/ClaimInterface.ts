@@ -129,6 +129,12 @@ export default interface Claim {
   device_invoice?: string | null;
   available_for_pickup?: boolean;
   special_case?: boolean;
+  dropoff_eligibility?: {
+    eligible: boolean;
+    reason: string;
+    outboundPresent: boolean;
+    inboundPresent: boolean;
+  };
   pos?: string;
   customer_document_required?: boolean;
   additional_documents?: AdditionalDocumentsBySource;

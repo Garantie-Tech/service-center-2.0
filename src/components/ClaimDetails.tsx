@@ -26,6 +26,7 @@ import {
 } from "@/helpers/globalHelper";
 import SettlementDetailsTab from "@/components/claim/SettlementDetailsTab";
 import RemarksComponent from "@/components/RemarksComponent";
+import CreateDropoffModal from "@/components/CreateDropoffModal";
 import { useState } from "react";
 import {
   initiateNoidaOfficeShipment,
@@ -98,6 +99,7 @@ const ClaimDetails: React.FC<ClaimDetailsProps> = ({
       setIsLoading(false);
     }
   };
+  const [isDropoffOpen, setIsDropoffOpen] = useState(false);
 
   const getEstimateSubmitErrorMessage = (payload: unknown): string | null => {
     if (!payload || typeof payload !== "object") {
@@ -190,6 +192,8 @@ const ClaimDetails: React.FC<ClaimDetailsProps> = ({
     available_for_pickup: selectedClaim?.available_for_pickup,
   };
 
+  const canCreateDropoff = selectedClaim.dropoff_eligibility?.eligible === true;
+
   const handleEstimateSubmit = async (formData: FormData) => {
     try {
       setIsLoading(true);
@@ -276,6 +280,15 @@ const ClaimDetails: React.FC<ClaimDetailsProps> = ({
           </div>
         </div>
         <div className="flex items-center gap-4">
+          {canCreateDropoff && (
+            <button
+              type="button"
+              onClick={() => setIsDropoffOpen(true)}
+              className="rounded bg-blue-600 px-4 py-2 text-sm font-semibold text-white"
+            >
+              Create Drop-off
+            </button>
+          )}
           <button
             className="tooltip tooltip-bottom"
             data-tip="Remarks"
@@ -369,6 +382,10 @@ const ClaimDetails: React.FC<ClaimDetailsProps> = ({
         onClose={() => setIsShipmentModalOpen(false)}
         onConfirm={handleNoidaShipmentConfirm}
       />
+
+      {isDropoffOpen && (
+        <CreateDropoffModal onClose={() => setIsDropoffOpen(false)} />
+      )}
     </div>
   );
 };

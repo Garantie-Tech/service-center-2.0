@@ -192,6 +192,16 @@ export const fetchClaims = async (
   return await getRequest<ClaimResponse>("claims", _params);
 };
 
+export const createDropoffShipment = async (
+  claimId: number,
+  body: Record<string, string>,
+) => {
+  return await postRequest<Record<string, unknown>>(
+    `claims/${claimId}/dropoff`,
+    body,
+  );
+};
+
 export const fetchShipmentEligibleClaims = async (
   params?: Record<string, string | number | boolean> | ClaimFetchPayload,
 ) => {
