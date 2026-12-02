@@ -25,7 +25,8 @@ import {
 } from "@/helpers/globalHelper";
 import SettlementDetailsTab from "@/components/claim/SettlementDetailsTab";
 import RemarksComponent from "@/components/RemarksComponent";
-import { useState } from "react";
+import ShippingTab from "@/components/claim/ShippingTab";
+import { useEffect, useState } from "react";
 
 const ClaimDetails: React.FC<{ selectedClaim: Claim | null }> = ({
   selectedClaim,
@@ -105,6 +106,26 @@ const ClaimDetails: React.FC<{ selectedClaim: Claim | null }> = ({
     }
   };
 
+  const baseTabs: Tab[] = selectedClaim
+    ? getFilteredTabs(claimStatus, selectedClaim)
+    : [];
+  const hasShipping = Boolean(
+    selectedClaim?.shipping_info ||
+      selectedClaim?.customer_pickup_details ||
+      selectedClaim?.dropoff_eligibility?.outboundPresent,
+  );
+  const filteredTabs: Tab[] = hasShipping
+    ? [baseTabs[0], "Shipping", ...baseTabs.slice(1)]
+    : baseTabs;
+  const selectedClaimId = selectedClaim?.id;
+  const activeTabIsAvailable = filteredTabs.includes(activeTab);
+
+  useEffect(() => {
+    if (selectedClaimId && !activeTabIsAvailable) {
+      setActiveTab("Claim Details");
+    }
+  }, [activeTabIsAvailable, selectedClaimId, setActiveTab]);
+
   if (!selectedClaim) {
     return (
       <div className="flex flex-col items-center justify-center h-full py-10">
@@ -159,8 +180,6 @@ const ClaimDetails: React.FC<{ selectedClaim: Claim | null }> = ({
       setIsLoading(false);
     }
   };
-
-  const filteredTabs: Tab[] = getFilteredTabs(claimStatus, selectedClaim);
 
   const cancelledData = {
     cancelledBy: selectedClaim?.cancelled_by,
@@ -273,6 +292,7 @@ const ClaimDetails: React.FC<{ selectedClaim: Claim | null }> = ({
       {/* Tab Content */}
       <div className="px-8 mt-6 overflow-scroll h-[80vh]">
         {activeTab === "Claim Details" && <ClaimDetailsTab data={claimData} />}
+        {activeTab === "Shipping" && <ShippingTab data={claimData} />}
         {activeTab === "Estimate" && (
           <EstimateDetailsTab onSubmit={handleEstimateSubmit} />
         )}
@@ -298,6 +318,7 @@ const ClaimDetails: React.FC<{ selectedClaim: Claim | null }> = ({
         onClose={() => setIsRemarksOpen(false)}
         onSubmit={handleRemarksSubmit}
       />
+
     </div>
   );
 };
