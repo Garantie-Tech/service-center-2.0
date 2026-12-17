@@ -24,13 +24,13 @@ export default function LoginPage() {
       setUser({
         token: userData?.data?.token || null,
         name: userData?.data?.name || null,
-        id:
-          userData?.data?.service_centre_id ??
-          userData?.data?.user_id ??
-          null,
+        // `id` is the Service Centre ID used for claim ownership checks.
+        // Keep the login account ID separate from its linked centre ID.
+        id: userData?.data?.service_centre_id ?? null,
+        user_id: userData?.data?.user_id ?? null,
         user_type: userData?.data?.user_type || null,
-        permissions: userData?.data?.permissions || [],
-        states: userData?.data?.states || {},
+        permissions: userData?.data?.permissions ?? [],
+        states: userData?.data?.states ?? {},
       });
       setStateOptions(userData?.data?.states);
       localStorage.setItem("states", JSON.stringify(userData?.data?.states));

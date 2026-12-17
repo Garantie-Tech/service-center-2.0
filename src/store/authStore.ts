@@ -8,6 +8,7 @@ interface User {
   token: string | null;
   name: string | null;
   id: string | number | null;
+  user_id?: string | number | null;
   user_type?: string | null;
   states?: StateMap;
   permissions?: string[];
@@ -28,12 +29,14 @@ export const useAuthStore = create<AuthState>((set) => ({
       const parsedUser = safeJsonParse<{
         name: string | null;
         id: string | number | null;
+        user_id?: string | number | null;
         user_type: string | null;
         permissions?: string[];
         states?: StateMap;
       }>(storedUser, {
         name: null,
         id: null,
+        user_id: null,
         user_type: null,
         permissions: [],
         states: {},
@@ -42,6 +45,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         token,
         name: parsedUser.name,
         id: parsedUser.id,
+        user_id: parsedUser.user_id ?? null,
         user_type: parsedUser.user_type,
         permissions: parsedUser.permissions ?? [],
         states: parsedUser.states ?? {},
@@ -51,6 +55,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       token: null,
       name: null,
       id: null,
+      user_id: null,
       user_type: null,
       permissions: [],
       states: {},
@@ -66,6 +71,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         JSON.stringify({
           name: user.name,
           id: user.id,
+          user_id: user.user_id ?? null,
           user_type: user.user_type,
           permissions: user.permissions ?? [],
           states: user.states ?? {},
@@ -85,6 +91,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         token: null,
         name: null,
         id: null,
+        user_id: null,
         user_type: null,
         permissions: [],
         states: {},
