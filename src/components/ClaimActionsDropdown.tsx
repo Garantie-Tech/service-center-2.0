@@ -6,6 +6,7 @@ import TimelineModal from "@/components/TimelineModal";
 import CancelClaimModal from "@/components/CancelClaimModal";
 import AdditionalDetailsModal from "./AdditionalDetailsModal";
 import { useGlobalStore } from "@/store/store";
+import { useAuthStore } from "@/store/authStore";
 import { useNotification } from "@/context/NotificationProvider";
 import { handleCancelClaim } from "@/services/claimService";
 
@@ -21,33 +22,22 @@ const ClaimActionsDropdown: React.FC = () => {
     setClaimRevised,
     triggerClaimRefresh,
   } = useGlobalStore();
+  const { id: serviceCenterId, user_type: userType } = useAuthStore(
+    (state) => state.user,
+  );
   const { notifySuccess, notifyError } = useNotification();
-  const [serviceCenterId, setServiceCenterId] = useState<number | null>(null);
-  const [userType, setUserType] = useState<string | null>(null);
-
-  useEffect(() => {
-    const getServiceCenterId = async () => {
-      try {
-        const user = localStorage.getItem("user");
-        const serviceCenter = user ? JSON.parse(user) : null;
-
-        if (serviceCenter) {
-          setServiceCenterId(serviceCenter?.id);
-          setUserType(serviceCenter?.user_type);
-        }
-      } catch (error) {
-        console.error("Error fetching service center ID:", error);
-      }
-    };
-
-    getServiceCenterId();
-  });
 
   const openTimeline = () => {
     setIsOpen(false);
     setShowTimeline(true);
   };
   const closeTimeline = () => setShowTimeline(false);
+
+  const canCancelClaimForUser =
+    (serviceCenterId != null &&
+      selectedClaim?.service_centre_id != null &&
+      String(serviceCenterId) === String(selectedClaim.service_centre_id)) ||
+    userType === "service_head";
 
   const handleCancelClaimFn = async (reason: string) => {
     try {
@@ -145,23 +135,21 @@ const ClaimActionsDropdown: React.FC = () => {
                 Revise Estimate
               </li>
             )}
-            {selectedClaim?.cancellable &&
-              (serviceCenterId == selectedClaim?.service_centre_id ||
-                userType == "service_head") && (
-                <li
-                  className="flex items-center px-4 py-2 cursor-pointer hover:bg-gray-100 rounded-md"
-                  onClick={() => setIsCancelModalOpen(true)}
-                >
-                  <Image
-                    src="/images/cross-dark.svg"
-                    alt="Cancel"
-                    width={20}
-                    height={20}
-                    className="mr-2"
-                  />
-                  Cancel Claim
-                </li>
-              )}
+            {selectedClaim?.cancellable && canCancelClaimForUser && (
+              <li
+                className="flex items-center px-4 py-2 cursor-pointer hover:bg-gray-100 rounded-md"
+                onClick={() => setIsCancelModalOpen(true)}
+              >
+                <Image
+                  src="/images/cross-dark.svg"
+                  alt="Cancel"
+                  width={20}
+                  height={20}
+                  className="mr-2"
+                />
+                Cancel Claim
+              </li>
+            )}
             <li
               className="flex items-center px-4 py-2 cursor-pointer hover:bg-gray-100 rounded-md"
               onClick={() => setIsAdditionalModalOpen(true)}

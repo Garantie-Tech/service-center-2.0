@@ -1082,7 +1082,7 @@ const EstimateDetailsTab: React.FC<EstimateDetailsTabProps> = ({
               BER (Total Loss) confirmation
             </h2>
             <p className="my-4 text-sm leading-6 text-[#414651]">
-              This estimate qualifies as a BER (Total Loss) case. If the claim is approved, as per the product terms, the settlement amount will be paid directly to the financier, and the repair option will not be available. Please check with the customer and click 'OK' to proceed.
+              This estimate qualifies as a BER (Total Loss) case. If the claim is approved, as per the product terms, the settlement amount will be paid directly to the financier, and the repair option will not be available. Please check with the customer and click &apos;OK&apos; to proceed.
             </p>
             <div className="flex justify-end gap-3">
               <button
