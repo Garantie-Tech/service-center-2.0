@@ -1,11 +1,13 @@
 "use client";
 
 import React from "react";
+import ClaimDropoffAction from "@/components/claim/ClaimDropoffAction";
 
 interface CancelledClaimProps {
   data: {
     cancelledBy: string | undefined;
     cancelledReason: string | undefined;
+    copayAmount?: string | number;
     copayRefunded?: boolean;
     copayRefundedDate?: string;
     copayRefundedId?: string;
@@ -32,7 +34,9 @@ const CancelledClaim: React.FC<CancelledClaimProps> = ({ data }) => {
       {!data?.copayRefunded && (
         <div>
           <p className="text-gray-500 text-xs">Copay Refund Status</p>
-          <p className="font-bold text-sm">Pending</p>
+          <p className="font-bold text-sm">
+            {Number(data?.copayAmount) > 0 ? "Pending" : "Not Applicable"}
+          </p>
         </div>
       )}
 
@@ -59,6 +63,8 @@ const CancelledClaim: React.FC<CancelledClaimProps> = ({ data }) => {
           <p className="font-bold text-sm">₹ {data?.copayRefundedAmount}</p>
         </div>
       )}
+
+      <ClaimDropoffAction />
     </div>
   );
 };
