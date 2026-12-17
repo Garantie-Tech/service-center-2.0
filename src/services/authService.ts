@@ -1,5 +1,9 @@
 import { isAllowedIssuer } from "@/globalConstant";
-import { decodeJWT, logoutUser } from "@/helpers/globalHelper";
+import {
+  decodeJWT,
+  isServiceHeadUserType,
+  logoutUser,
+} from "@/helpers/globalHelper";
 import { StateMap } from "@/interfaces/GlobalInterface";
 import { addCookie, getCookie } from "@/utils/cookieManager";
 
@@ -15,7 +19,7 @@ export type LoginResponse = {
   data?: {
     name?: string;
     user_id?: string | number;
-    service_centre_id?: string;
+    service_centre_id?: number | string | null;
     token?: string;
     user_type?: string;
     states?: StateMap;
@@ -65,22 +69,20 @@ export async function loginService(
     throw new Error(data?.message || "Invalid credentials");
   }
 
-  // Save necessary data in localStorage
-  if (typeof window !== "undefined") {
-    localStorage.setItem("token", data?.data?.token || "");
-    localStorage.setItem(
-      "user",
-      JSON.stringify({
-        name: data?.data?.name,
-        id: data?.data?.service_centre_id || data?.data?.user_id || null,
-        user_type: data?.data?.user_type,
-        permissions: data?.data?.permissions ?? [],
-        states: data?.data?.states ?? {},
-      })
-    );
+  const userType = data?.data?.user_type;
+  const serviceCentreId = Number(data?.data?.service_centre_id);
+  if (
+    !data?.data?.token ||
+    typeof userType !== "string" ||
+    (userType !== "service_centre" && !isServiceHeadUserType(userType)) ||
+    (userType === "service_centre" &&
+      (!Number.isInteger(serviceCentreId) || serviceCentreId <= 0))
+  ) {
+    throw new Error("The login response has invalid Service Centre account details.");
   }
 
-  // Save token in cookies using the cookie manager
+  // Persist the cookie before the login page updates localStorage. This keeps
+  // other open tabs from reloading with the previous authentication cookie.
   await addCookie("token", data?.data?.token || "", {
     secure: process.env.NODE_ENV === "production",
     httpOnly: false, // Set to true if the token is only needed server-side

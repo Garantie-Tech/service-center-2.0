@@ -24,7 +24,10 @@ export default function LoginPage() {
       setUser({
         token: userData?.data?.token || null,
         name: userData?.data?.name || null,
-        id: userData?.data?.service_centre_id || null,
+        id:
+          userData?.data?.service_centre_id ??
+          userData?.data?.user_id ??
+          null,
         user_type: userData?.data?.user_type || null,
         permissions: userData?.data?.permissions || [],
         states: userData?.data?.states || {},
