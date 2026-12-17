@@ -14,6 +14,7 @@ export type LoginResponse = {
   message: string;
   data?: {
     name?: string;
+    user_id?: number | string | null;
     service_centre_id?: number | string | null;
     token?: string;
     user_type?: string;
@@ -64,20 +65,7 @@ export async function loginService(
     throw new Error(data?.message || "Invalid credentials");
   }
 
-  const userType = data?.data?.user_type;
-  const serviceCentreId = Number(data?.data?.service_centre_id);
-  if (
-    !data?.data?.token ||
-    typeof userType !== "string" ||
-    !["service_centre", "service_head"].includes(userType) ||
-    (userType === "service_centre" &&
-      (!Number.isInteger(serviceCentreId) || serviceCentreId <= 0))
-  ) {
-    throw new Error("The login response has invalid Service Centre account details.");
-  }
-
-  // Persist the cookie before the login page updates localStorage. This keeps
-  // other open tabs from reloading with the previous authentication cookie.
+  // Persist the authentication cookie before the login page stores the user.
   await addCookie("token", data?.data?.token || "", {
     secure: process.env.NODE_ENV === "production",
     httpOnly: false, // Set to true if the token is only needed server-side

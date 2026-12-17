@@ -3,7 +3,6 @@ import "./globals.css";
 import { Metadata } from "next";
 import Loading from "./loading";
 import ClientOnly from "@/components/ClientOnly";
-import AuthSessionSync from "@/components/AuthSessionSync";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { NotificationProvider } from "@/context/NotificationProvider";
 import { ClaimNotificationProvider } from "@/context/ClaimNotificationProvider";
@@ -29,7 +28,6 @@ export default function RootLayout({
       <body className={`${inter.variable} antialiased`}>
         <ErrorBoundary>
           <ClientOnly>
-            <AuthSessionSync />
             <NotificationProvider>
               <ClaimNotificationProvider>
                 <Toaster
