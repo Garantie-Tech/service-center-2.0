@@ -487,7 +487,10 @@ const EstimateDetailsTab: React.FC<EstimateDetailsTabProps> = ({
         return;
       }
 
-      if (response.data.data?.qualifies_for_ber) {
+      if (
+        selectedClaim?.is_tvs_claim === true &&
+        response.data.data?.qualifies_for_ber
+      ) {
         setPendingBerEstimate(formData);
         setShowBerConfirmation(true);
         return;
