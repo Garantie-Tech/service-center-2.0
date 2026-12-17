@@ -211,25 +211,46 @@ const ClaimDetails: React.FC<ClaimDetailsProps> = ({
     available_for_pickup: selectedClaim?.available_for_pickup,
   };
 
-  const handleEstimateSubmit = async (formData: FormData) => {
+  const handleEstimateSubmit = async (
+    formData: FormData,
+    berConfirmation: boolean,
+  ): Promise<"submitted" | "confirmation_required" | "failed"> => {
     try {
       setIsLoading(true);
       const response = await submitEstimate(selectedClaim?.id, formData);
-      const apiPayload = response?.data as unknown;
+      const apiPayload = response?.data as
+        | {
+            success?: boolean;
+            message?: string;
+            data?: {
+              ber_confirmation_required?: boolean;
+              error_msg?: unknown;
+            };
+          }
+        | undefined;
 
       if (!response.success) {
-        notifyError("Failed to submit estimate!");
+        notifyError(response.error || "Failed to submit estimate!");
+        return "failed";
       } else if (!response?.data?.success) {
+        if (apiPayload?.data?.ber_confirmation_required) {
+          if (!berConfirmation) return "confirmation_required";
+          notifyError("BER eligibility changed. Please review the estimate and try again.");
+          return "failed";
+        }
         const errorMessage =
           getEstimateSubmitErrorMessage(apiPayload) ||
           "Failed to submit estimate!";
         notifyError(errorMessage);
+        return "failed";
       } else {
         notifySuccess("Estimate Submitted Successfully!");
         triggerClaimRefresh();
+        return "submitted";
       }
     } catch (error) {
       notifyError(`Failed to submit estimate! ${error}`);
+      return "failed";
     } finally {
       setIsLoading(false);
     }

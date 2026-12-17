@@ -31,7 +31,8 @@ const ApprovalDetailsTab: React.FC = () => {
   const [isBerModalOpen, setIsBerModalOpen] = useState(false);
   const { notifySuccess, notifyError } = useNotification();
 
-  const berOptions = ["repair", "settle"];
+  const isTvsClaim = selectedClaim?.is_tvs_claim === true;
+  const berOptions = isTvsClaim ? ["settle"] : ["repair", "settle"];
   const berSettleDetails = selectedClaim?.data?.ber_settle;
   const formatYesNo = (value?: string | boolean | null) => {
     if (value === true || value === "yes") return "Yes";
@@ -62,8 +63,19 @@ const ApprovalDetailsTab: React.FC = () => {
     }
   }, [selectedClaim, setApprovalDetails]);
 
+  useEffect(() => {
+    setApprovalDetails({ berDecision: "", deviceAmount: "" });
+    setIsBerModalOpen(false);
+    setErrorMessage(null);
+  }, [selectedClaim?.id, isTvsClaim, setApprovalDetails]);
+
   // Handle BER Decision Selection
   const handleBerSelection = (val: string) => {
+    if (isTvsClaim && val === "repair") {
+      notifyError("BER repair is not available for TVS-financed claims.");
+      return;
+    }
+
     setApprovalDetails({ berDecision: val, deviceAmount: "" });
     if (val != "replace") {
       setIsBerModalOpen(true);
@@ -116,6 +128,12 @@ const ApprovalDetailsTab: React.FC = () => {
     accessory_provided: "yes" | "no";
   }) => {
     setIsBerModalOpen(false);
+    if (isTvsClaim && approvalDetails.berDecision === "repair") {
+      setApprovalDetails({ berDecision: "", deviceAmount: "" });
+      notifyError("BER repair is not available for TVS-financed claims.");
+      return;
+    }
+
     if (approvalDetails.berDecision != "replace") {
       try {
         setIsLoading(true);
@@ -127,7 +145,7 @@ const ApprovalDetailsTab: React.FC = () => {
         );
 
         if (!response?.success) {
-          notifyError("Failed to update Ber Decision !");
+          notifyError(response?.error ?? "Failed to update Ber Decision !");
         } else {
           if (approvalDetails.berDecision === "repair") {
             handleGenerateLink("CLAIM_REPAIR");
@@ -156,7 +174,7 @@ const ApprovalDetailsTab: React.FC = () => {
         );
 
         if (!response?.success) {
-          notifyError("Failed to update Ber Decision !");
+          notifyError(response?.error ?? "Failed to update Ber Decision !");
         } else {
           handleGenerateLink("CLAIM_REPLACE");
           // triggerClaimRefresh();
@@ -378,6 +396,7 @@ const ApprovalDetailsTab: React.FC = () => {
                 BER Decision
               </label>
               <CustomSelect
+                key={`${selectedClaim?.id ?? "claim"}-${isTvsClaim ? "tvs" : "other"}`}
                 options={berOptions}
                 onChange={handleBerSelection}
                 className="border-[#D5D7DA] text-[#181D27] h-[50px]"
@@ -456,7 +475,7 @@ const ApprovalDetailsTab: React.FC = () => {
       </div>
 
       {/* modal */}
-      {approvalDetails.berDecision === "repair" && (
+      {!isTvsClaim && approvalDetails.berDecision === "repair" && (
         <BerRepairModal
           isOpen={isBerModalOpen}
           onClose={() => setIsBerModalOpen(false)}

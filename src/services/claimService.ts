@@ -377,6 +377,27 @@ export const submitEstimate = async (claimID: number, body: FormData) => {
   return await postRequest<SubmitEstimate>(endpoint, body);
 };
 
+export interface EstimateBerEligibilityResponse {
+  success: boolean;
+  status_code?: number;
+  message?: string;
+  data?: {
+    qualifies_for_ber: boolean;
+    remaining_benefit_value: number;
+    estimate_amount: number;
+  };
+}
+
+export const checkEstimateBerEligibility = async (
+  claimID: number,
+  claimedAmount: number,
+) => {
+  return await postRequest<EstimateBerEligibilityResponse>(
+    `claims/${claimID}/estimate-ber-check`,
+    { claimed_amount: claimedAmount },
+  );
+};
+
 export const handleBerDecision = async (
   claimID: number,
   berDecision: string,
