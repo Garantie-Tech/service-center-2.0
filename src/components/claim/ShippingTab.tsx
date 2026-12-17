@@ -3,10 +3,8 @@
 import { useState } from "react";
 import Image from "next/image";
 import { ClaimDetailsProps } from "@/interfaces/ClaimInterface";
-import { useGlobalStore } from "@/store/store";
 import GalleryPopup from "@/components/ui/GalleryPopup";
 import TrackPopup from "@/components/TrackPopup";
-import CreateDropoffModal from "@/components/CreateDropoffModal";
 
 const Value = ({ label, value }: { label: string; value?: string | number | null }) => (
   <div>
@@ -35,9 +33,7 @@ const Receipt = ({ url, name }: { url?: string | null; name: string }) => {
 };
 
 const ShippingTab: React.FC<ClaimDetailsProps> = ({ data }) => {
-  const { selectedClaim } = useGlobalStore();
   const [trackingAwb, setTrackingAwb] = useState<string | null>(null);
-  const [showDropoffModal, setShowDropoffModal] = useState(false);
   const shipping = data.shipping_info;
   const hasOutbound = Boolean(
     shipping?.shipment_outbound_order_id || shipping?.shipment_outbound_awb_number,
@@ -45,13 +41,11 @@ const ShippingTab: React.FC<ClaimDetailsProps> = ({ data }) => {
   const hasInbound = Boolean(
     shipping?.shipment_inbound_order_id || shipping?.shipment_inbound_awb_number,
   );
-  const canCreateDropoff = selectedClaim?.dropoff_eligibility?.eligible === true;
-
   const track = (awb?: string | null) => {
     if (awb) setTrackingAwb(String(awb));
   };
 
-  if (!shipping && !canCreateDropoff) {
+  if (!shipping) {
     return (
       <div className="py-12 text-center text-sm text-gray-500">
         No shipping information is available for this claim.
@@ -118,75 +112,50 @@ const ShippingTab: React.FC<ClaimDetailsProps> = ({ data }) => {
         </section>
       )}
 
-      {(hasInbound || canCreateDropoff) && shipping && (
+      {hasInbound && shipping && (
         <section>
           <div className="mb-5 flex items-center justify-between gap-4">
             <div>
               <h3 className="text-lg font-semibold text-[#1f2937]">Inbound Shipment</h3>
               <p className="text-sm text-gray-500">Service Centre → Customer</p>
             </div>
-            {hasInbound && (
-              <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                {shipping.shipment_inbound_status || "Initiated"}
-              </span>
-            )}
+            <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+              {shipping.shipment_inbound_status || "Initiated"}
+            </span>
           </div>
-          {hasInbound ? (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              <div className="space-y-6">
-                <Value label="Delivery Address" value={shipping.shipment_delivery_address_line_one} />
-                <Value label="Nearest Landmark" value={shipping.shipment_delivery_address_landmark} />
-                <Value label="Pincode" value={shipping.shipment_delivery_pincode} />
-                <Value label="Alternate Mobile Number" value={shipping.shipment_delivery_alternate_phone} />
-              </div>
-              <div className="space-y-6">
-                <Value label="AWB Number" value={shipping.shipment_inbound_awb_number} />
-                <Value label="Courier" value={shipping.shipment_inbound_courier_name} />
-                <Value label="Scheduled Date" value={shipping.shipment_delivery_scheduled_date} />
-                <div className="flex flex-wrap items-center gap-3">
-                  {shipping.shipment_inbound_awb_number && (
-                    <button
-                      type="button"
-                      onClick={() => track(shipping.shipment_inbound_awb_number)}
-                      className="rounded-md bg-primaryBlue px-4 py-2 text-sm font-semibold text-white"
-                    >
-                      Track
-                    </button>
-                  )}
-                  <Receipt
-                    url={shipping.shipment_inbound_label_data}
-                    name={`delivery-shipping-receipt${shipping.shipment_claim_id}.pdf`}
-                  />
-                </div>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="space-y-6">
+              <Value label="Delivery Address" value={shipping.shipment_delivery_address_line_one} />
+              <Value label="Nearest Landmark" value={shipping.shipment_delivery_address_landmark} />
+              <Value label="Pincode" value={shipping.shipment_delivery_pincode} />
+              <Value label="Alternate Mobile Number" value={shipping.shipment_delivery_alternate_phone} />
+            </div>
+            <div className="space-y-6">
+              <Value label="AWB Number" value={shipping.shipment_inbound_awb_number} />
+              <Value label="Courier" value={shipping.shipment_inbound_courier_name} />
+              <Value label="Scheduled Date" value={shipping.shipment_delivery_scheduled_date} />
+              <div className="flex flex-wrap items-center gap-3">
+                {shipping.shipment_inbound_awb_number && (
+                  <button
+                    type="button"
+                    onClick={() => track(shipping.shipment_inbound_awb_number)}
+                    className="rounded-md bg-primaryBlue px-4 py-2 text-sm font-semibold text-white"
+                  >
+                    Track
+                  </button>
+                )}
+                <Receipt
+                  url={shipping.shipment_inbound_label_data}
+                  name={`delivery-shipping-receipt${shipping.shipment_claim_id}.pdf`}
+                />
               </div>
             </div>
-          ) : (
-            <div className="flex flex-wrap items-center justify-between gap-4 border border-dashed border-gray-300 px-4 py-5">
-              <div>
-                <p className="text-sm font-semibold text-[#1f2937]">
-                  Return shipment not created
-                </p>
-                <p className="mt-1 text-sm text-gray-600">
-                  Create a drop-off shipment to deliver the device to the customer.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowDropoffModal(true)}
-                className="rounded-md bg-primaryBlue px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
-              >
-                Create Drop-off
-              </button>
-            </div>
-          )}
+          </div>
         </section>
       )}
 
       {trackingAwb && (
         <TrackPopup awb={trackingAwb} onClose={() => setTrackingAwb(null)} />
-      )}
-      {showDropoffModal && (
-        <CreateDropoffModal onClose={() => setShowDropoffModal(false)} />
       )}
     </div>
   );

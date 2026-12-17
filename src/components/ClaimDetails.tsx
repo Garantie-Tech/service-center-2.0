@@ -184,6 +184,7 @@ const ClaimDetails: React.FC<{ selectedClaim: Claim | null }> = ({
   const cancelledData = {
     cancelledBy: selectedClaim?.cancelled_by,
     cancelledReason: selectedClaim?.cancellation_reason,
+    copayAmount: selectedClaim?.copayment_amount,
     copayRefunded: selectedClaim?.copay_refunded,
     copayRefundedDate: selectedClaim?.copay_refunded_date,
     copayRefundedId: selectedClaim?.copay_refunded_id,
@@ -192,6 +193,7 @@ const ClaimDetails: React.FC<{ selectedClaim: Claim | null }> = ({
 
   const rejectedData = {
     rejectedReason: selectedClaim?.rejection_reason,
+    copayAmount: selectedClaim?.copayment_amount,
     copayRefunded: selectedClaim?.copay_refunded,
     copayRefundedDate: selectedClaim?.copay_refunded_date,
     copayRefundedId: selectedClaim?.copay_refunded_id,
