@@ -58,6 +58,8 @@ const EstimateDetailsTab: React.FC<EstimateDetailsTabProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showBerConfirmation, setShowBerConfirmation] = useState(false);
   const [pendingBerEstimate, setPendingBerEstimate] = useState<FormData | null>(null);
+  const [pendingBerRemainingBenefit, setPendingBerRemainingBenefit] =
+    useState<number | null>(null);
 
   const {
     selectedClaim,
@@ -94,6 +96,7 @@ const EstimateDetailsTab: React.FC<EstimateDetailsTabProps> = ({
     Number.isFinite(deviceMopValue) && deviceMopValue > 0;
   const estimateAmountValue = Number(estimateDetailsState.estimateAmount);
   const isEstimateAmountAboveDeviceMop =
+    selectedClaim?.is_tvs_claim !== true &&
     hasDeviceMopValue &&
     estimateDetailsState.estimateAmount !== "" &&
     !Number.isNaN(estimateAmountValue) &&
@@ -475,25 +478,30 @@ const EstimateDetailsTab: React.FC<EstimateDetailsTabProps> = ({
     }
 
     try {
-      const response = await checkEstimateBerEligibility(
-        Number(selectedClaim?.id),
-        Number(estimateAmount),
-      );
-
-      if (!response.success || !response.data?.success) {
-        notifyError(
-          response.error || response.data?.message || "Unable to check BER eligibility. Please try again.",
+      // The estimate BER check and confirmation are a TVS-only flow. Keep
+      // non-TVS claims on their existing direct estimate submission path.
+      if (selectedClaim?.is_tvs_claim === true) {
+        setPendingBerRemainingBenefit(null);
+        const response = await checkEstimateBerEligibility(
+          Number(selectedClaim.id),
+          Number(estimateAmount),
         );
-        return;
-      }
 
-      if (
-        selectedClaim?.is_tvs_claim === true &&
-        response.data.data?.qualifies_for_ber
-      ) {
-        setPendingBerEstimate(formData);
-        setShowBerConfirmation(true);
-        return;
+        if (!response.success || !response.data?.success) {
+          notifyError(
+            response.error || response.data?.message || "Unable to check BER eligibility. Please try again.",
+          );
+          return;
+        }
+
+        if (response.data.data?.qualifies_for_ber) {
+          setPendingBerEstimate(formData);
+          setPendingBerRemainingBenefit(
+            Number(response.data.data.remaining_benefit_value),
+          );
+          setShowBerConfirmation(true);
+          return;
+        }
       }
 
       await submitEstimateForm(formData, false);
@@ -516,6 +524,7 @@ const EstimateDetailsTab: React.FC<EstimateDetailsTabProps> = ({
     try {
       await submitEstimateForm(pendingBerEstimate, true);
       setPendingBerEstimate(null);
+      setPendingBerRemainingBenefit(null);
       setImeiDamageImageError(null);
     } catch (error) {
       console.error("Failed to submit BER estimate:", error);
@@ -528,6 +537,7 @@ const EstimateDetailsTab: React.FC<EstimateDetailsTabProps> = ({
   const cancelBerEstimate = () => {
     setShowBerConfirmation(false);
     setPendingBerEstimate(null);
+    setPendingBerRemainingBenefit(null);
   };
 
   const handleEditButtonClick = () => {
@@ -586,10 +596,14 @@ const EstimateDetailsTab: React.FC<EstimateDetailsTabProps> = ({
           />
           {hasDeviceMopValue && (
             <p className="text-[11px] text-gray-500 -mt-2 mb-2">
-              Maximum allowed: ₹
+              {selectedClaim?.is_tvs_claim === true
+                ? "Device MOP: ₹"
+                : "Maximum allowed: ₹"}
               {new Intl.NumberFormat("en-IN", {
                 maximumFractionDigits: 2,
               }).format(deviceMopValue)}
+              {selectedClaim?.is_tvs_claim === true &&
+                " · estimates above remaining benefit require BER confirmation"}
             </p>
           )}
           {estimateAmountLimitError && (
@@ -1084,6 +1098,14 @@ const EstimateDetailsTab: React.FC<EstimateDetailsTabProps> = ({
             <p className="my-4 text-sm leading-6 text-[#414651]">
               This estimate qualifies as a BER (Total Loss) case. If the claim is approved, as per the product terms, the settlement amount will be paid directly to the financier, and the repair option will not be available. Please check with the customer and click &apos;OK&apos; to proceed.
             </p>
+            {pendingBerRemainingBenefit !== null && (
+              <p className="mb-4 text-sm font-medium text-[#414651]">
+                Remaining benefit value: ₹
+                {new Intl.NumberFormat("en-IN", {
+                  maximumFractionDigits: 2,
+                }).format(pendingBerRemainingBenefit)}
+              </p>
+            )}
             <div className="flex justify-end gap-3">
               <button
                 type="button"
