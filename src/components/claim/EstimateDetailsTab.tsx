@@ -23,9 +23,14 @@ import {
 } from "@/services/claimService";
 import WarningAlert from "@/components/ui/WarningAlert";
 import DocumentDateInfo from "@/components/claim/DocumentDateInfo";
+import { checkEstimateBerEligibility } from "@/services/claimService";
+import { useNotification } from "@/context/NotificationProvider";
 
 interface EstimateDetailsTabProps {
-  onSubmit: (formData: FormData) => void;
+  onSubmit: (
+    formData: FormData,
+    berConfirmation: boolean,
+  ) => Promise<"submitted" | "confirmation_required" | "failed">;
 }
 
 const EstimateDetailsTab: React.FC<EstimateDetailsTabProps> = ({
@@ -51,6 +56,10 @@ const EstimateDetailsTab: React.FC<EstimateDetailsTabProps> = ({
     string | File
   >("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showBerConfirmation, setShowBerConfirmation] = useState(false);
+  const [pendingBerEstimate, setPendingBerEstimate] = useState<FormData | null>(null);
+  const [pendingBerRemainingBenefit, setPendingBerRemainingBenefit] =
+    useState<number | null>(null);
 
   const {
     selectedClaim,
@@ -60,6 +69,7 @@ const EstimateDetailsTab: React.FC<EstimateDetailsTabProps> = ({
     claimRevised,
     setClaimRevised,
   } = useGlobalStore();
+  const { notifyError } = useNotification();
   const estimateDocumentDateInfo = selectedClaim?.documents?.["15"] ?? null;
   const damageImagesDateInfo = selectedClaim?.documents?.["73"] ?? null;
   const [showDamageImagesError, setShowDamageImagesError] = useState(true);
@@ -86,6 +96,7 @@ const EstimateDetailsTab: React.FC<EstimateDetailsTabProps> = ({
     Number.isFinite(deviceMopValue) && deviceMopValue > 0;
   const estimateAmountValue = Number(estimateDetailsState.estimateAmount);
   const isEstimateAmountAboveDeviceMop =
+    selectedClaim?.is_tvs_claim !== true &&
     hasDeviceMopValue &&
     estimateDetailsState.estimateAmount !== "" &&
     !Number.isNaN(estimateAmountValue) &&
@@ -414,9 +425,26 @@ const EstimateDetailsTab: React.FC<EstimateDetailsTabProps> = ({
     damagePhotos.length > 10 ||
     damageMobileImeiImage == "";
 
+  const submitEstimateForm = async (
+    formData: FormData,
+    berConfirmation: boolean,
+  ) => {
+    formData.set("ber_confirmation", berConfirmation ? "yes" : "no");
+
+    const result = await onSubmit(formData, berConfirmation);
+    if (result === "confirmation_required" && !berConfirmation) {
+      setPendingBerEstimate(formData);
+      setShowBerConfirmation(true);
+      return;
+    }
+
+    if (result === "submitted") {
+      setClaimRevised(false);
+    }
+  };
+
   const handleSubmit = async () => {
-    if (isSubmitting) return;
-    if (isEstimateAmountAboveDeviceMop) return;
+    if (isSubmitting || isEstimateAmountAboveDeviceMop) return;
     setIsSubmitting(true);
     const formData = new FormData();
     formData.append("claimed_amount", estimateAmount);
@@ -450,15 +478,66 @@ const EstimateDetailsTab: React.FC<EstimateDetailsTabProps> = ({
     }
 
     try {
-      onSubmit(formData);
+      // The estimate BER check and confirmation are a TVS-only flow. Keep
+      // non-TVS claims on their existing direct estimate submission path.
+      if (selectedClaim?.is_tvs_claim === true) {
+        setPendingBerRemainingBenefit(null);
+        const response = await checkEstimateBerEligibility(
+          Number(selectedClaim.id),
+          Number(estimateAmount),
+        );
+
+        if (!response.success || !response.data?.success) {
+          notifyError(
+            response.error || response.data?.message || "Unable to check BER eligibility. Please try again.",
+          );
+          return;
+        }
+
+        if (response.data.data?.qualifies_for_ber) {
+          setPendingBerEstimate(formData);
+          setPendingBerRemainingBenefit(
+            Number(response.data.data.remaining_benefit_value),
+          );
+          setShowBerConfirmation(true);
+          return;
+        }
+      }
+
+      await submitEstimateForm(formData, false);
     } catch (error) {
       setIsFormDisabled(false);
-      console.error("Failed to fetch reasons:", error);
+      console.error("Failed to check estimate BER eligibility:", error);
+      notifyError("Unable to check BER eligibility. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
 
     setImeiDamageImageError(null);
-    setClaimRevised(false);
-    setIsSubmitting(false);
+  };
+
+  const confirmBerEstimate = async () => {
+    if (!pendingBerEstimate || isSubmitting) return;
+
+    setIsSubmitting(true);
+    setShowBerConfirmation(false);
+    try {
+      await submitEstimateForm(pendingBerEstimate, true);
+      setPendingBerEstimate(null);
+      setPendingBerRemainingBenefit(null);
+      setImeiDamageImageError(null);
+    } catch (error) {
+      console.error("Failed to submit BER estimate:", error);
+      notifyError("Failed to submit estimate. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const cancelBerEstimate = () => {
+    setShowBerConfirmation(false);
+    setPendingBerEstimate(null);
+    setPendingBerRemainingBenefit(null);
   };
 
   const handleEditButtonClick = () => {
@@ -517,10 +596,14 @@ const EstimateDetailsTab: React.FC<EstimateDetailsTabProps> = ({
           />
           {hasDeviceMopValue && (
             <p className="text-[11px] text-gray-500 -mt-2 mb-2">
-              Maximum allowed: ₹
+              {selectedClaim?.is_tvs_claim === true
+                ? "Device MOP: ₹"
+                : "Maximum allowed: ₹"}
               {new Intl.NumberFormat("en-IN", {
                 maximumFractionDigits: 2,
               }).format(deviceMopValue)}
+              {selectedClaim?.is_tvs_claim === true &&
+                " · estimates above remaining benefit require BER confirmation"}
             </p>
           )}
           {estimateAmountLimitError && (
@@ -992,6 +1075,53 @@ const EstimateDetailsTab: React.FC<EstimateDetailsTabProps> = ({
                 onClick={confirmReplacementSelection}
               >
                 Yes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showBerConfirmation && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 px-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ber-estimate-confirmation-title"
+            className="w-full max-w-xl rounded-lg bg-white p-6 shadow-xl"
+          >
+            <h2
+              id="ber-estimate-confirmation-title"
+              className="text-lg font-semibold text-[#181D27]"
+            >
+              BER (Total Loss) confirmation
+            </h2>
+            <p className="my-4 text-sm leading-6 text-[#414651]">
+              This estimate qualifies as a BER (Total Loss) case. If the claim is approved, as per the product terms, the settlement amount will be paid directly to the financier, and the repair option will not be available. Please check with the customer and click &apos;OK&apos; to proceed.
+            </p>
+            {pendingBerRemainingBenefit !== null && (
+              <p className="mb-4 text-sm font-medium text-[#414651]">
+                Remaining benefit value: ₹
+                {new Intl.NumberFormat("en-IN", {
+                  maximumFractionDigits: 2,
+                }).format(pendingBerRemainingBenefit)}
+              </p>
+            )}
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                className="rounded-md border border-gray-300 px-5 py-2 text-sm text-[#414651] hover:bg-gray-100"
+                onClick={cancelBerEstimate}
+                disabled={isSubmitting}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="rounded-md bg-primaryBlue px-5 py-2 text-sm text-white hover:bg-lightPrimaryBlue disabled:opacity-60"
+                onClick={confirmBerEstimate}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? "Submitting..." : "OK"}
               </button>
             </div>
           </div>

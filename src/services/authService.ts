@@ -14,7 +14,8 @@ export type LoginResponse = {
   message: string;
   data?: {
     name?: string;
-    service_centre_id?: string;
+    user_id?: number | string | null;
+    service_centre_id?: number | string | null;
     token?: string;
     user_type?: string;
     states?: StateMap;
@@ -64,21 +65,7 @@ export async function loginService(
     throw new Error(data?.message || "Invalid credentials");
   }
 
-  // Save necessary data in localStorage
-  if (typeof window !== "undefined") {
-    localStorage.setItem("token", data?.data?.token || "");
-    localStorage.setItem(
-      "user",
-      JSON.stringify({
-        name: data?.data?.name,
-        id: data?.data?.service_centre_id,
-        user_type: data?.data?.user_type,
-        permissions: data?.data?.permissions,
-      })
-    );
-  }
-
-  // Save token in cookies using the cookie manager
+  // Persist the authentication cookie before the login page stores the user.
   await addCookie("token", data?.data?.token || "", {
     secure: process.env.NODE_ENV === "production",
     httpOnly: false, // Set to true if the token is only needed server-side
