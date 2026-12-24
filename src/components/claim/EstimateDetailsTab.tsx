@@ -535,9 +535,9 @@ const EstimateDetailsTab: React.FC<EstimateDetailsTabProps> = ({
   };
 
   const cancelBerEstimate = () => {
+    // Dismissing the confirmation should only hide the dialog. Estimate fields
+    // live in the shared form store and must remain available for another try.
     setShowBerConfirmation(false);
-    setPendingBerEstimate(null);
-    setPendingBerRemainingBenefit(null);
   };
 
   const handleEditButtonClick = () => {
@@ -559,6 +559,64 @@ const EstimateDetailsTab: React.FC<EstimateDetailsTabProps> = ({
       ...updates,
     });
   };
+
+  const berConfirmationModal = showBerConfirmation ? (
+    <div
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 px-4"
+      onClick={(event) => {
+        event.stopPropagation();
+        if (event.target === event.currentTarget) cancelBerEstimate();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ber-estimate-confirmation-title"
+        className="w-full max-w-xl rounded-lg bg-white p-6 shadow-xl"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <h2
+          id="ber-estimate-confirmation-title"
+          className="text-lg font-semibold text-[#181D27]"
+        >
+          BER (Total Loss) confirmation
+        </h2>
+        <p className="my-4 text-sm leading-6 text-[#414651]">
+          This estimate qualifies as a BER (Total Loss) case. If the claim is
+          approved, as per the product terms, the settlement amount will be paid
+          directly to the financier, and the repair option will not be
+          available. Please check with the customer and click &apos;OK&apos; to
+          proceed.
+        </p>
+        {pendingBerRemainingBenefit !== null && (
+          <p className="mb-4 text-sm font-medium text-[#414651]">
+            Remaining benefit value: ₹
+            {new Intl.NumberFormat("en-IN", {
+              maximumFractionDigits: 2,
+            }).format(pendingBerRemainingBenefit)}
+          </p>
+        )}
+        <div className="flex justify-end gap-3">
+          <button
+            type="button"
+            className="rounded-md border border-gray-300 px-5 py-2 text-sm text-[#414651] hover:bg-gray-100"
+            onClick={cancelBerEstimate}
+            disabled={isSubmitting}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="rounded-md bg-primaryBlue px-5 py-2 text-sm text-white hover:bg-lightPrimaryBlue disabled:opacity-60"
+            onClick={confirmBerEstimate}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Submitting..." : "OK"}
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null;
 
   return isFormEditable ? (
     <div>
@@ -1081,52 +1139,7 @@ const EstimateDetailsTab: React.FC<EstimateDetailsTabProps> = ({
         </div>
       )}
 
-      {showBerConfirmation && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 px-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="ber-estimate-confirmation-title"
-            className="w-full max-w-xl rounded-lg bg-white p-6 shadow-xl"
-          >
-            <h2
-              id="ber-estimate-confirmation-title"
-              className="text-lg font-semibold text-[#181D27]"
-            >
-              BER (Total Loss) confirmation
-            </h2>
-            <p className="my-4 text-sm leading-6 text-[#414651]">
-              This estimate qualifies as a BER (Total Loss) case. If the claim is approved, as per the product terms, the settlement amount will be paid directly to the financier, and the repair option will not be available. Please check with the customer and click &apos;OK&apos; to proceed.
-            </p>
-            {pendingBerRemainingBenefit !== null && (
-              <p className="mb-4 text-sm font-medium text-[#414651]">
-                Remaining benefit value: ₹
-                {new Intl.NumberFormat("en-IN", {
-                  maximumFractionDigits: 2,
-                }).format(pendingBerRemainingBenefit)}
-              </p>
-            )}
-            <div className="flex justify-end gap-3">
-              <button
-                type="button"
-                className="rounded-md border border-gray-300 px-5 py-2 text-sm text-[#414651] hover:bg-gray-100"
-                onClick={cancelBerEstimate}
-                disabled={isSubmitting}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="rounded-md bg-primaryBlue px-5 py-2 text-sm text-white hover:bg-lightPrimaryBlue disabled:opacity-60"
-                onClick={confirmBerEstimate}
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? "Submitting..." : "OK"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {berConfirmationModal}
     </div>
   ) : claimRevised ? (
     <>
@@ -1535,6 +1548,7 @@ const EstimateDetailsTab: React.FC<EstimateDetailsTabProps> = ({
           </div>
         </div>
       )}
+      {berConfirmationModal}
     </>
   ) : (
     <>
