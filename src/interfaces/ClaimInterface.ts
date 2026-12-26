@@ -118,6 +118,8 @@ export default interface Claim {
   isActionRequired?: boolean;
   claim_type?: string;
   is_tvs_claim?: boolean;
+  is_ber_repair_enable?: boolean;
+  can_choose_ber_repair?: boolean;
   customer_pickup_details: CustomerPickupDetails | null;
   pickup_photos: string[] | null;
   pickup_video: string | null;
