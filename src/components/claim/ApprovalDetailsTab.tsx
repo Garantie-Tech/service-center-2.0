@@ -32,7 +32,15 @@ const ApprovalDetailsTab: React.FC = () => {
   const { notifySuccess, notifyError } = useNotification();
 
   const isTvsClaim = selectedClaim?.is_tvs_claim === true;
-  const berOptions = isTvsClaim ? ["settle"] : ["repair", "settle"];
+  const canChooseBerRepair =
+    selectedClaim?.can_choose_ber_repair ?? !isTvsClaim;
+  const canReviseSettleDecision =
+    claimStatus === "BER SETTLE" && canChooseBerRepair;
+  const berOptions = canReviseSettleDecision
+    ? ["repair"]
+    : canChooseBerRepair
+      ? ["repair", "settle"]
+      : ["settle"];
   const berSettleDetails = selectedClaim?.data?.ber_settle;
   const formatYesNo = (value?: string | boolean | null) => {
     if (value === true || value === "yes") return "Yes";
@@ -67,12 +75,12 @@ const ApprovalDetailsTab: React.FC = () => {
     setApprovalDetails({ berDecision: "", deviceAmount: "" });
     setIsBerModalOpen(false);
     setErrorMessage(null);
-  }, [selectedClaim?.id, isTvsClaim, setApprovalDetails]);
+  }, [selectedClaim?.id, canChooseBerRepair, setApprovalDetails]);
 
   // Handle BER Decision Selection
   const handleBerSelection = (val: string) => {
-    if (isTvsClaim && val === "repair") {
-      notifyError("BER repair is not available for TVS-financed claims.");
+    if (!canChooseBerRepair && val === "repair") {
+      notifyError("BER repair is not enabled or no longer available for this claim.");
       return;
     }
 
@@ -128,9 +136,9 @@ const ApprovalDetailsTab: React.FC = () => {
     accessory_provided: "yes" | "no";
   }) => {
     setIsBerModalOpen(false);
-    if (isTvsClaim && approvalDetails.berDecision === "repair") {
+    if (!canChooseBerRepair && approvalDetails.berDecision === "repair") {
       setApprovalDetails({ berDecision: "", deviceAmount: "" });
-      notifyError("BER repair is not available for TVS-financed claims.");
+      notifyError("BER repair is not enabled or no longer available for this claim.");
       return;
     }
 
@@ -390,13 +398,13 @@ const ApprovalDetailsTab: React.FC = () => {
 
         {/* BER Decision Dropdown */}
         {approvalDetails.approvalType != "Approved" &&
-          claimStatus === "BER Marked" && (
+          (claimStatus === "BER Marked" || canReviseSettleDecision) && (
             <div className="pb-[10px] w-[45%]">
               <label className="block text-darkGray text-xs font-medium">
                 BER Decision
               </label>
               <CustomSelect
-                key={`${selectedClaim?.id ?? "claim"}-${isTvsClaim ? "tvs" : "other"}`}
+                key={`${selectedClaim?.id ?? "claim"}-${canChooseBerRepair ? "repair-enabled" : "repair-disabled"}-${claimStatus}`}
                 options={berOptions}
                 onChange={handleBerSelection}
                 className="border-[#D5D7DA] text-[#181D27] h-[50px]"
@@ -475,7 +483,7 @@ const ApprovalDetailsTab: React.FC = () => {
       </div>
 
       {/* modal */}
-      {!isTvsClaim && approvalDetails.berDecision === "repair" && (
+      {canChooseBerRepair && approvalDetails.berDecision === "repair" && (
         <BerRepairModal
           isOpen={isBerModalOpen}
           onClose={() => setIsBerModalOpen(false)}
