@@ -5,6 +5,7 @@ import Image from "next/image";
 import { ClaimDetailsProps } from "@/interfaces/ClaimInterface";
 import GalleryPopup from "@/components/ui/GalleryPopup";
 import TrackPopup from "@/components/TrackPopup";
+import ClaimDropoffAction from "@/components/claim/ClaimDropoffAction";
 
 const Value = ({ label, value }: { label: string; value?: string | number | null }) => (
   <div>
@@ -63,6 +64,8 @@ const ShippingTab: React.FC<ClaimDetailsProps> = ({ data }) => {
           </p>
         </div>
       </div>
+
+      <ClaimDropoffAction />
 
       {hasOutbound && shipping && (
         <section className="border-b border-[#e5e7eb] pb-8">
