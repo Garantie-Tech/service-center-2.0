@@ -27,6 +27,7 @@ export default function LoginPage() {
         // `id` is the Service Centre ID used for claim ownership checks.
         // Keep the login account ID separate from its linked centre ID.
         id: userData?.data?.service_centre_id ?? null,
+        service_centre_id: userData?.data?.service_centre_id ?? null,
         user_id: userData?.data?.user_id ?? null,
         user_type: userData?.data?.user_type || null,
         permissions: userData?.data?.permissions ?? [],

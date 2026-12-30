@@ -3,11 +3,13 @@
 import { StateMap } from "@/interfaces/GlobalInterface";
 import { create } from "zustand";
 import { safeJsonParse } from "@/helpers/safeJson";
+import { decodeJWT } from "@/helpers/globalHelper";
 
 interface User {
   token: string | null;
   name: string | null;
   id: string | number | null;
+  service_centre_id?: string | number | null;
   user_id?: string | number | null;
   user_type?: string | null;
   states?: StateMap;
@@ -26,9 +28,19 @@ export const useAuthStore = create<AuthState>((set) => ({
     if (typeof window !== "undefined") {
       const token = localStorage.getItem("token");
       const storedUser = localStorage.getItem("user");
+      let tokenClaims: {
+        service_centre_id?: string | number | null;
+        user_type?: string | null;
+      } | null = null;
+      try {
+        tokenClaims = decodeJWT(token || "");
+      } catch {
+        tokenClaims = null;
+      }
       const parsedUser = safeJsonParse<{
         name: string | null;
         id: string | number | null;
+        service_centre_id?: string | number | null;
         user_id?: string | number | null;
         user_type: string | null;
         permissions?: string[];
@@ -44,9 +56,14 @@ export const useAuthStore = create<AuthState>((set) => ({
       return {
         token,
         name: parsedUser.name,
-        id: parsedUser.id,
+        id: tokenClaims?.service_centre_id ?? parsedUser.id,
+        service_centre_id:
+          tokenClaims?.service_centre_id ??
+          parsedUser.service_centre_id ??
+          parsedUser.id ??
+          null,
         user_id: parsedUser.user_id ?? null,
-        user_type: parsedUser.user_type,
+        user_type: parsedUser.user_type ?? tokenClaims?.user_type ?? null,
         permissions: parsedUser.permissions ?? [],
         states: parsedUser.states ?? {},
       };
@@ -55,6 +72,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       token: null,
       name: null,
       id: null,
+      service_centre_id: null,
       user_id: null,
       user_type: null,
       permissions: [],
@@ -71,6 +89,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         JSON.stringify({
           name: user.name,
           id: user.id,
+          service_centre_id: user.service_centre_id ?? user.id,
           user_id: user.user_id ?? null,
           user_type: user.user_type,
           permissions: user.permissions ?? [],
@@ -91,6 +110,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         token: null,
         name: null,
         id: null,
+        service_centre_id: null,
         user_id: null,
         user_type: null,
         permissions: [],
