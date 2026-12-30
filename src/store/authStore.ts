@@ -30,6 +30,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       const storedUser = localStorage.getItem("user");
       let tokenClaims: {
         service_centre_id?: string | number | null;
+        type?: string | null;
         user_type?: string | null;
       } | null = null;
       try {
@@ -53,17 +54,21 @@ export const useAuthStore = create<AuthState>((set) => ({
         permissions: [],
         states: {},
       });
+      const userType =
+        tokenClaims?.type ?? tokenClaims?.user_type ?? parsedUser.user_type;
+      const serviceCentreId =
+        tokenClaims?.service_centre_id ??
+        parsedUser.service_centre_id ??
+        (userType === "service_centre" ? parsedUser.id : null);
       return {
         token,
         name: parsedUser.name,
+        // Keep the legacy `id` field aligned with the linked centre; several
+        // existing consumers still use it for center-scoped operations.
         id: tokenClaims?.service_centre_id ?? parsedUser.id,
-        service_centre_id:
-          tokenClaims?.service_centre_id ??
-          parsedUser.service_centre_id ??
-          parsedUser.id ??
-          null,
+        service_centre_id: serviceCentreId,
         user_id: parsedUser.user_id ?? null,
-        user_type: parsedUser.user_type ?? tokenClaims?.user_type ?? null,
+        user_type: userType,
         permissions: parsedUser.permissions ?? [],
         states: parsedUser.states ?? {},
       };
@@ -82,22 +87,44 @@ export const useAuthStore = create<AuthState>((set) => ({
   isAuthenticated:
     typeof window !== "undefined" ? !!localStorage.getItem("token") : false,
   setUser: (user: User) => {
+    let tokenClaims: {
+      service_centre_id?: string | number | null;
+      type?: string | null;
+      user_type?: string | null;
+    } | null = null;
+    try {
+      tokenClaims = decodeJWT(user.token || "");
+    } catch {
+      tokenClaims = null;
+    }
+    const userType =
+      tokenClaims?.type ?? tokenClaims?.user_type ?? user.user_type;
+    const serviceCentreId =
+      tokenClaims?.service_centre_id ??
+      user.service_centre_id ??
+      (userType === "service_centre" ? user.id : null);
+    const normalizedUser: User = {
+      ...user,
+      id: tokenClaims?.service_centre_id ?? user.id,
+      service_centre_id: serviceCentreId,
+      user_type: userType,
+    };
     if (typeof window !== "undefined") {
-      localStorage.setItem("token", user.token || "");
+      localStorage.setItem("token", normalizedUser.token || "");
       localStorage.setItem(
         "user",
         JSON.stringify({
-          name: user.name,
-          id: user.id,
-          service_centre_id: user.service_centre_id ?? user.id,
-          user_id: user.user_id ?? null,
-          user_type: user.user_type,
-          permissions: user.permissions ?? [],
-          states: user.states ?? {},
+          name: normalizedUser.name,
+          id: normalizedUser.id,
+          service_centre_id: normalizedUser.service_centre_id,
+          user_id: normalizedUser.user_id ?? null,
+          user_type: normalizedUser.user_type,
+          permissions: normalizedUser.permissions ?? [],
+          states: normalizedUser.states ?? {},
         }),
       );
     }
-    set({ user, isAuthenticated: !!user.token });
+    set({ user: normalizedUser, isAuthenticated: !!normalizedUser.token });
   },
   logout: () => {
     if (typeof window !== "undefined") {

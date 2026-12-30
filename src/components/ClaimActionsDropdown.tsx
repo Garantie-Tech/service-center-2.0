@@ -23,7 +23,7 @@ const ClaimActionsDropdown: React.FC = () => {
     setClaimRevised,
     triggerClaimRefresh,
   } = useGlobalStore();
-  const { id: legacyServiceCentreId, service_centre_id, user_type: userType } =
+  const { service_centre_id: serviceCentreId, user_type: userType } =
     useAuthStore((state) => state.user);
   const { notifySuccess, notifyError } = useNotification();
 
@@ -33,7 +33,6 @@ const ClaimActionsDropdown: React.FC = () => {
   };
   const closeTimeline = () => setShowTimeline(false);
 
-  const serviceCentreId = service_centre_id ?? legacyServiceCentreId;
   const signedInServiceCentreId =
     serviceCentreId == null ? Number.NaN : Number(serviceCentreId);
   const claimServiceCentreId =
