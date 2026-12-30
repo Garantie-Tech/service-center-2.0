@@ -28,6 +28,7 @@ export default function LoginPage() {
         // Keep the login account ID separate; a ServiceCentreUser ID is not
         // interchangeable with its linked Service Centre ID.
         id: userData?.data?.service_centre_id ?? null,
+        service_centre_id: userData?.data?.service_centre_id ?? null,
         user_id: userData?.data?.user_id ?? null,
         user_type: userData?.data?.user_type || null,
         permissions: userData?.data?.permissions ?? [],

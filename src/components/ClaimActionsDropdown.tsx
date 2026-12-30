@@ -22,22 +22,21 @@ const ClaimActionsDropdown: React.FC = () => {
     setClaimRevised,
     triggerClaimRefresh,
   } = useGlobalStore();
-  const { id: serviceCenterId, user_type: userType } = useAuthStore(
-    (state) => state.user,
-  );
   const { notifySuccess, notifyError } = useNotification();
+  const { service_centre_id: serviceCentreId, user_type: userType } =
+    useAuthStore((state) => state.user);
+
+  const canCancelClaimForUser =
+    (serviceCentreId != null &&
+      selectedClaim?.service_centre_id != null &&
+      String(serviceCentreId) === String(selectedClaim.service_centre_id)) ||
+    userType === "service_head";
 
   const openTimeline = () => {
     setIsOpen(false);
     setShowTimeline(true);
   };
   const closeTimeline = () => setShowTimeline(false);
-
-  const canCancelClaimForUser =
-    (serviceCenterId != null &&
-      selectedClaim?.service_centre_id != null &&
-      String(serviceCenterId) === String(selectedClaim.service_centre_id)) ||
-    userType === "service_head";
 
   const handleCancelClaimFn = async (reason: string) => {
     try {
