@@ -6,6 +6,7 @@ import TimelineModal from "@/components/TimelineModal";
 import CancelClaimModal from "@/components/CancelClaimModal";
 import AdditionalDetailsModal from "./AdditionalDetailsModal";
 import { useGlobalStore } from "@/store/store";
+import { useAuthStore } from "@/store/authStore";
 import { useNotification } from "@/context/NotificationProvider";
 import { handleCancelClaim } from "@/services/claimService";
 
@@ -22,6 +23,14 @@ const ClaimActionsDropdown: React.FC = () => {
     triggerClaimRefresh,
   } = useGlobalStore();
   const { notifySuccess, notifyError } = useNotification();
+  const { service_centre_id: serviceCentreId, user_type: userType } =
+    useAuthStore((state) => state.user);
+
+  const canCancelClaimForUser =
+    (serviceCentreId != null &&
+      selectedClaim?.service_centre_id != null &&
+      String(serviceCentreId) === String(selectedClaim.service_centre_id)) ||
+    userType === "service_head";
 
   const openTimeline = () => {
     setIsOpen(false);
@@ -125,7 +134,7 @@ const ClaimActionsDropdown: React.FC = () => {
                 Revise Estimate
               </li>
             )}
-            {selectedClaim?.cancellable && (
+            {selectedClaim?.cancellable && canCancelClaimForUser && (
               <li
                 className="flex items-center px-4 py-2 cursor-pointer hover:bg-gray-100 rounded-md"
                 onClick={() => setIsCancelModalOpen(true)}
